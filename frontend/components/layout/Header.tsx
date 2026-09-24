@@ -78,9 +78,8 @@ export default function Header() {
 
       {/* Main Navigation Header matching mockup */}
       <header
-        className={`sticky top-0 z-50 bg-white transition-all duration-200 ${
-          scrolled ? "shadow-header py-2.5" : "py-3 border-b border-slate-200"
-        }`}
+        className={`sticky top-0 z-50 bg-white transition-all duration-200 ${scrolled ? "shadow-header py-2.5" : "py-3 border-b border-slate-200"
+          }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
 
@@ -107,11 +106,10 @@ export default function Header() {
                 <Link
                   key={url || idx}
                   href={url}
-                  className={`text-sm font-semibold transition-colors relative py-1 ${
-                    isActive
+                  className={`text-sm font-semibold transition-colors relative py-1 ${isActive
                       ? "text-brand-red"
                       : "text-brand-navy hover:text-brand-red"
-                  }`}
+                    }`}
                 >
                   {label}
                   {isActive && (
@@ -160,11 +158,10 @@ export default function Header() {
                     key={url || idx}
                     href={url}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`px-3 py-2 rounded-md font-medium text-base transition-colors ${
-                      isActive
+                    className={`px-3 py-2 rounded-md font-medium text-base transition-colors ${isActive
                         ? "bg-rose-50 text-brand-red font-semibold"
                         : "text-slate-800 hover:bg-slate-50 hover:text-brand-red"
-                    }`}
+                      }`}
                   >
                     {label}
                   </Link>

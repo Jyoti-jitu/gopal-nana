@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import NextImage from "next/image";
 import { usePathname } from "next/navigation";
 import { useAuth } from "../../lib/auth/auth-context";
 import { canAccessResource, AdminResource } from "../../lib/auth/permissions";
@@ -61,11 +62,14 @@ export function MobileSidebar({ isOpen, onClose }: MobileSidebarProps) {
       <div className="relative flex w-full max-w-xs flex-1 flex-col bg-[#08172c] text-white shadow-xl z-10 border-r border-[#122a4d]">
         <div className="flex h-16 items-center justify-between px-4 border-b border-[#122a4d]">
           <div className="flex items-center space-x-2.5">
-            <div className="h-7 w-7 rounded-full bg-blue-700 flex items-center justify-center text-white">
-              <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <circle cx="12" cy="12" r="9" stroke="#60A5FA" strokeWidth="2" />
-                <path d="M7 12a5 5 0 0 1 10 0" stroke="#EF4444" strokeWidth="2.5" />
-              </svg>
+            <div className="h-8 w-8 rounded-full bg-white p-0.5 flex items-center justify-center flex-shrink-0 overflow-hidden shadow-sm">
+              <NextImage
+                src="/images/logo/forecast-logo.jpg"
+                alt="Forecast Earthings Logo"
+                width={32}
+                height={32}
+                className="object-contain w-full h-full"
+              />
             </div>
             <div>
               <span className="font-extrabold text-xs tracking-wider text-white uppercase block">

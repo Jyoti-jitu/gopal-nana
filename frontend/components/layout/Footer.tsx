@@ -174,7 +174,14 @@ export default function Footer() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-3">
           <p>{copyright}</p>
           <div className="flex items-center gap-2">
-            <span className="text-white font-semibold">{motto}</span>
+            <a
+              href="https://www.manage.forecastearthings.com/login"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-white font-semibold hover:text-brand-red transition-colors"
+            >
+              {motto}
+            </a>
             <span className="text-base">🇮🇳</span>
           </div>
         </div>

@@ -84,17 +84,17 @@ export default function EarthingIntro() {
               {/* Sky / Air Zone */}
               <rect x="0" y="0" width="500" height="100" fill="#0F172A"/>
               <text x="250" y="30" font-family="Arial" font-size="12" fill="#94A3B8" text-anchor="middle" font-weight="bold">FAULT CURRENT ORIGIN (PANEL / TRANSFORMER)</text>
-              <line x1="250" y1="40" x2="250" y2="130" stroke="#EF233C" stroke-width="4" stroke-dasharray="6"/>
+              <line x1="250" y1="40" x2="250" y2="130" stroke="#EF233C" strokeWidth="4" strokeDasharray="6"/>
 
               {/* Ground Soil Level */}
-              <line x1="20" y1="100" x2="480" y2="100" stroke="#10B981" stroke-width="3"/>
+              <line x1="20" y1="100" x2="480" y2="100" stroke="#10B981" strokeWidth="3"/>
               <text x="50" y="90" font-family="Arial" font-size="11" fill="#10B981" font-weight="bold">GROUND LEVEL</text>
 
               {/* Soil Mass */}
               <rect x="20" y="100" width="460" height="280" fill="url(#groundSoil)" rx="6"/>
 
               {/* Earth Pit Hole Cutout */}
-              <rect x="190" y="100" width="120" height="250" fill="#0F172A" rx="4" stroke="#475569" stroke-width="2"/>
+              <rect x="190" y="100" width="120" height="250" fill="#0F172A" rx="4" stroke="#475569" strokeWidth="2"/>
               <text x="250" y="210" font-family="Arial" font-size="10" fill="#64748B" text-anchor="middle">BACKFILL COMPOUND</text>
 
               {/* Forecast Earthing Electrode */}

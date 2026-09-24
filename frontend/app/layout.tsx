@@ -21,6 +21,13 @@ export const metadata: Metadata = {
     default: "Forecast Earthings Pvt. Ltd. | Earthing & Lightning Protection",
     template: "%s",
   },
+  icons: {
+    icon: [
+      { url: "/favicon.ico" },
+      { url: "/icon.png", type: "image/png" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
   description:
     "Leading manufacturer & supplier of GI Earthing Electrodes, Copper Bonded Electrodes, Pure Copper Electrodes, ESE Lightning Arresters, and Earth Enhancement Compounds under Make in India. Safety Today. A Safer Tomorrow.",
   keywords: [
@@ -51,6 +58,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${inter.variable} ${outfit.variable}`}>
+      <head>
+        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="icon" href="/icon.png" type="image/png" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+      </head>
       <body className="flex flex-col min-h-screen">
         <Header />
         <main className="flex-grow">{children}</main>

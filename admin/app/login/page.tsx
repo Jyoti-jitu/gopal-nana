@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../lib/auth/auth-context";
 import { Input } from "../../components/ui/Input";
 import { Button } from "../../components/ui/Button";
 import { AlertCircle, Eye, EyeOff, Mail, Lock } from "lucide-react";
-import { getCloudinaryUrl } from "@/lib/cloudinary";
+import LightningBackground from "../../components/ui/LightningBackground";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -33,26 +34,23 @@ export default function LoginPage() {
     }
   };
 
-  const bgUrl = getCloudinaryUrl("/images/hero/home-hero-banner.jpg");
-
   return (
     <div className="flex min-h-screen w-full bg-slate-100">
-      {/* Left Column: Hero Lightning Visual matching Screen 1 in reference image */}
-      <div className="relative hidden lg:flex lg:w-1/2 flex-col justify-between overflow-hidden bg-[#07172e] p-12 text-white">
-        {/* Background Image with Overlay */}
-        <div
-          className="absolute inset-0 bg-cover bg-center opacity-45 mix-blend-luminosity scale-105 transition-transform duration-1000"
-          style={{ backgroundImage: `url('${bgUrl}')` }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#061426] via-[#071a33]/80 to-[#0a2347]/70" />
+      {/* Left Column: Hero Lightning Visual */}
+      <div className="relative hidden lg:flex lg:w-1/2 flex-col justify-between overflow-hidden bg-black p-12 text-white">
+        {/* Dynamic WebGL Lightning & Planet Animation */}
+        <LightningBackground hue={220} speed={1.6} intensity={0.6} size={2} />
 
         {/* Top Branding */}
         <div className="relative z-10 flex items-center space-x-3">
-          <div className="h-10 w-10 rounded-full bg-blue-600/90 flex items-center justify-center p-2 shadow-lg shadow-blue-500/30">
-            <svg className="w-full h-full text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <circle cx="12" cy="12" r="9" stroke="#93C5FD" strokeWidth="2" strokeDasharray="16 4" />
-              <path d="M7 12a5 5 0 0 1 10 0" stroke="#EF4444" strokeWidth="2.5" strokeLinecap="round" />
-            </svg>
+          <div className="h-11 w-11 rounded-full bg-white p-0.5 flex items-center justify-center shadow-lg overflow-hidden flex-shrink-0">
+            <Image
+              src="/images/logo/forecast-logo.jpg"
+              alt="Forecast Earthings Logo"
+              width={44}
+              height={44}
+              className="object-contain w-full h-full"
+            />
           </div>
           <div>
             <span className="text-sm font-black tracking-widest text-white uppercase block">
@@ -80,11 +78,15 @@ export default function LoginPage() {
         <div className="w-full max-w-md space-y-7">
           {/* Centered Logo & Greeting */}
           <div className="text-center space-y-3">
-            <div className="mx-auto h-14 w-14 rounded-full bg-blue-50 flex items-center justify-center p-2.5 border border-blue-100 shadow-sm">
-              <svg className="w-full h-full text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <circle cx="12" cy="12" r="9" stroke="#2563EB" strokeWidth="2" />
-                <path d="M7 12a5 5 0 0 1 10 0" stroke="#DC2626" strokeWidth="2.5" strokeLinecap="round" />
-              </svg>
+            <div className="mx-auto h-20 w-20 rounded-full bg-white flex items-center justify-center p-1 border border-slate-200 shadow-md overflow-hidden">
+              <Image
+                src="/images/logo/forecast-logo.jpg"
+                alt="Forecast Earthings Logo"
+                width={80}
+                height={80}
+                className="object-contain w-full h-full"
+                priority
+              />
             </div>
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-slate-900">

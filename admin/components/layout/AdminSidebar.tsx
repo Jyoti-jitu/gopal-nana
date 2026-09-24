@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useAuth } from "../../lib/auth/auth-context";
 import { canAccessResource, AdminResource } from "../../lib/auth/permissions";
@@ -67,13 +68,15 @@ export function AdminSidebar() {
       <div className="flex h-16 items-center justify-between px-4 border-b border-[#122a4d] bg-[#08172c]">
         {!collapsed && (
           <Link href="/dashboard" className="flex items-center space-x-2.5 overflow-hidden">
-            {/* Forecast Spiral SVG Logo */}
-            <div className="h-8 w-8 rounded-full bg-gradient-to-tr from-blue-700 to-slate-900 flex items-center justify-center p-1 flex-shrink-0 relative overflow-hidden shadow-inner">
-              <div className="absolute inset-0 bg-blue-600/30 rounded-full animate-pulse" />
-              <svg className="w-6 h-6 text-white relative z-10" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <circle cx="12" cy="12" r="9" stroke="#60A5FA" strokeWidth="2" strokeDasharray="16 4" />
-                <path d="M7 12a5 5 0 0 1 10 0" stroke="#EF4444" strokeWidth="2.5" strokeLinecap="round" />
-              </svg>
+            {/* Forecast Official Logo */}
+            <div className="h-9 w-9 rounded-full bg-white p-0.5 flex items-center justify-center flex-shrink-0 overflow-hidden shadow-sm">
+              <Image
+                src="/images/logo/forecast-logo.jpg"
+                alt="Forecast Earthings Logo"
+                width={36}
+                height={36}
+                className="object-contain w-full h-full"
+              />
             </div>
             <div className="overflow-hidden">
               <h1 className="text-xs font-black tracking-wider text-white uppercase leading-tight font-sans">
@@ -86,11 +89,14 @@ export function AdminSidebar() {
           </Link>
         )}
         {collapsed && (
-          <div className="mx-auto h-8 w-8 rounded-full bg-blue-700 flex items-center justify-center text-white">
-            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <circle cx="12" cy="12" r="9" stroke="#60A5FA" strokeWidth="2" />
-              <path d="M7 12a5 5 0 0 1 10 0" stroke="#EF4444" strokeWidth="2.5" />
-            </svg>
+          <div className="mx-auto h-9 w-9 rounded-full bg-white p-0.5 overflow-hidden shadow-sm flex items-center justify-center">
+            <Image
+              src="/images/logo/forecast-logo.jpg"
+              alt="Forecast Earthings Logo"
+              width={36}
+              height={36}
+              className="object-contain w-full h-full"
+            />
           </div>
         )}
         <button

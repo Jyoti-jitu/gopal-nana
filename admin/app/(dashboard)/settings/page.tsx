@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Image from "next/image";
 import { useSettings, useSettingsMutations } from "../../../hooks/useSettings";
 import { Input } from "../../../components/ui/Input";
 import { Button } from "../../../components/ui/Button";
@@ -145,12 +146,15 @@ export default function SettingsPage() {
 
             <div className="h-36 w-full rounded-lg border border-slate-200 bg-slate-50/50 p-4 flex items-center justify-center overflow-hidden">
               {/* Forecast Earthings Logo Preview */}
-              <div className="flex items-center space-x-2">
-                <div className="h-10 w-10 rounded-full bg-blue-700 flex items-center justify-center p-1.5 shadow-xs">
-                  <svg className="w-full h-full text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                    <circle cx="12" cy="12" r="9" stroke="#60A5FA" strokeWidth="2" />
-                    <path d="M7 12a5 5 0 0 1 10 0" stroke="#EF4444" strokeWidth="2.5" />
-                  </svg>
+              <div className="flex items-center space-x-3">
+                <div className="h-14 w-14 rounded-full bg-white flex items-center justify-center p-1 shadow-sm overflow-hidden border border-slate-200">
+                  <Image
+                    src="/images/logo/forecast-logo.jpg"
+                    alt="Forecast Earthings Logo"
+                    width={56}
+                    height={56}
+                    className="object-contain w-full h-full"
+                  />
                 </div>
                 <div className="text-left">
                   <span className="text-sm font-black text-slate-900 tracking-wider uppercase block leading-none">
