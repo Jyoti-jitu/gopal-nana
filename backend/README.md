@@ -78,7 +78,18 @@ python scripts/seed_initial_data.py
 
 # Start development server
 uvicorn app.main:app --reload --port 8000
+
+# restart 
+
+cd "/Users/apple/Desktop/Desktop/Gopal nana/gopal-nana/backend"
+source .venv/bin/activate
+python -m uvicorn app.main:app --reload --port 8000
+
 ```
+
+
+
+
 
 ---
 

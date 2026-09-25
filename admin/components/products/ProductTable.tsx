@@ -132,10 +132,11 @@ export function ProductTable({
             className="text-xs py-1.5 min-w-[110px]"
           />
 
-          <Link href="/products/new">
-            <Button variant="primary" size="sm" className="whitespace-nowrap rounded-lg">
-              <Plus className="mr-1 h-3.5 w-3.5" /> Add Product
-            </Button>
+          <Link
+            href="/products/new"
+            className="inline-flex items-center justify-center rounded-lg font-semibold bg-[#0062E3] hover:bg-[#0052C2] text-white shadow-sm h-8 px-3 text-xs gap-1.5 whitespace-nowrap transition-all duration-150 active:scale-[0.98]"
+          >
+            <Plus className="mr-1 h-3.5 w-3.5" /> Add Product
           </Link>
         </div>
       </div>
@@ -149,10 +150,11 @@ export function ProductTable({
             <p className="mt-1 text-xs text-slate-500">
               No product matched your query criteria.
             </p>
-            <Link href="/products/new" className="mt-4 inline-block">
-              <Button variant="primary" size="sm">
-                <Plus className="mr-1.5 h-4 w-4" /> Create Product
-              </Button>
+            <Link
+              href="/products/new"
+              className="mt-4 inline-flex items-center justify-center rounded-lg font-semibold bg-[#0062E3] hover:bg-[#0052C2] text-white shadow-sm h-8 px-3 text-xs gap-1.5 whitespace-nowrap transition-all duration-150 active:scale-[0.98]"
+            >
+              <Plus className="mr-1.5 h-4 w-4" /> Create Product
             </Link>
           </div>
         ) : (

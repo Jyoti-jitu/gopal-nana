@@ -11,6 +11,7 @@ import { ProductSpecifications, SpecRow } from "./ProductSpecifications";
 import { ProductImages } from "./ProductImages";
 import { useCategories } from "../../hooks/useCategories";
 import { useProductMutations } from "../../hooks/useProducts";
+import { useMediaMutations } from "../../hooks/useMedia";
 import { useToast } from "../ui/Toast";
 import { ArrowLeft, Save, Globe, Eye, Plus, Trash2, Image as ImageIcon, Check } from "lucide-react";
 import { getCloudinaryUrl } from "../../lib/cloudinary";
@@ -24,14 +25,18 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
   const router = useRouter();
   const { toast } = useToast();
   const { data: categories = [] } = useCategories();
-  const { createProduct, updateProduct, publishProduct, isCreating, isUpdating, isPublishing } = useProductMutations();
+  const { createProduct, updateProduct, isCreating, isUpdating, isPublishing } = useProductMutations();
+  const { uploadMedia, isUploading } = useMediaMutations();
 
   const [activeTab, setActiveTab] = useState<"basic" | "specs" | "images" | "seo" | "publishing">("basic");
 
   const [code, setCode] = useState(initialData?.code || "");
   const [name, setName] = useState(initialData?.name || "");
   const [slug, setSlug] = useState(initialData?.slug || "");
-  const [categoryId, setCategoryId] = useState(initialData?.category_id || "");
+  const [isSlugManual, setIsSlugManual] = useState(Boolean(initialData?.slug));
+  const [categoryId, setCategoryId] = useState(
+    initialData?.category_id || (initialData as any)?.category?.id || ""
+  );
   const [tag, setTag] = useState(initialData?.tag || "");
   const [shortDescription, setShortDescription] = useState(initialData?.short_description || "");
   const [description, setDescription] = useState(initialData?.description || "");
@@ -41,7 +46,11 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
     "Available in various sizes",
     "Suitable for all soil conditions"
   ]);
-  const [applications, setApplications] = useState<string[]>(initialData?.applications || [""]);
+  const [applications, setApplications] = useState<string[]>(initialData?.applications || [
+    "Substations and Power Generators",
+    "Transmission & Distribution Towers",
+    "Industrial Plants & Refineries"
+  ]);
   const [specs, setSpecs] = useState<SpecRow[]>(
     initialData?.specifications?.map((s) => ({
       label: s.label,
@@ -67,27 +76,43 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
     }
   }, [categories, categoryId]);
 
+  const clearError = (field: string) => {
+    if (errors[field]) {
+      setErrors((prev) => {
+        const copy = { ...prev };
+        delete copy[field];
+        return copy;
+      });
+    }
+  };
+
   const handleNameChange = (val: string) => {
     setName(val);
-    if (!isEditing || !slug) {
+    clearError("name");
+    if (!isSlugManual) {
       const generatedSlug = val
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/(^-|-$)+/g, "");
       setSlug(generatedSlug);
+      clearError("slug");
     }
   };
 
   const validate = () => {
     const errs: Record<string, string> = {};
-    if (!code.trim()) errs.code = "Product code is required";
+    if (!code.trim()) errs.code = "Product code is required (e.g. 1-FEGI)";
     if (!name.trim()) errs.name = "Product name is required";
-    if (!slug.trim()) errs.slug = "Slug is required";
-    if (!categoryId) errs.category_id = "Category is required";
-    if (!description.trim()) errs.description = "Description is required";
+    if (!slug.trim()) errs.slug = "Product URL slug is required";
+    if (!categoryId.trim()) errs.category_id = "Please select a category";
+    if (!description.trim()) errs.description = "Product description is required";
 
     setErrors(errs);
-    return Object.keys(errs).length === 0;
+    if (Object.keys(errs).length > 0) {
+      setActiveTab("basic");
+      return false;
+    }
+    return true;
   };
 
   const preparePayload = (): Partial<Product> => {
@@ -101,11 +126,13 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
       description: description.trim(),
       features: features.map((f) => f.trim()).filter(Boolean),
       applications: applications.map((a) => a.trim()).filter(Boolean),
-      specifications: specs.map((s) => ({
-        label: s.label.trim(),
-        values: { value: s.value.trim() },
-      })),
-      images,
+      specifications: specs
+        .filter((s) => s.label.trim() && s.value.trim())
+        .map((s) => ({
+          label: s.label.trim(),
+          values: { value: s.value.trim() },
+        })),
+      images: images.filter((img) => img.url),
       featured,
       display_order: Number(displayOrder) || 1,
       status,
@@ -119,7 +146,7 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
   const handleSubmit = async (e: React.FormEvent, targetStatus?: ContentStatus) => {
     e.preventDefault();
     if (!validate()) {
-      toast("Please fix form validation errors", "error");
+      toast("Please fix required form fields marked in red", "error");
       return;
     }
 
@@ -130,24 +157,25 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
       if (isEditing && initialData?.id) {
         await updateProduct({ id: initialData.id, data: payload });
         toast("Product updated successfully!");
+        router.push("/products");
       } else {
-        const created = await createProduct(payload);
+        await createProduct(payload);
         toast("Product created successfully!");
-        router.push(`/products/${created.id}`);
+        router.push("/products");
       }
     } catch (err: any) {
-      toast(err.message || "Failed to save product", "error");
-    }
-  };
-
-  const handlePublish = async () => {
-    if (!initialData?.id) return;
-    try {
-      await publishProduct(initialData.id);
-      setStatus("published");
-      toast("Product published live!");
-    } catch (err: any) {
-      toast(err.message || "Failed to publish product", "error");
+      const msg = err.message || "Failed to save product";
+      if (msg.toLowerCase().includes("code")) {
+        setErrors((prev) => ({ ...prev, code: msg }));
+        setActiveTab("basic");
+      } else if (msg.toLowerCase().includes("category")) {
+        setErrors((prev) => ({ ...prev, category_id: msg }));
+        setActiveTab("basic");
+      } else if (msg.toLowerCase().includes("slug")) {
+        setErrors((prev) => ({ ...prev, slug: msg }));
+        setActiveTab("basic");
+      }
+      toast(msg, "error");
     }
   };
 
@@ -211,7 +239,10 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
                 label="Product Code *"
                 placeholder="1-FEGI"
                 value={code}
-                onChange={(e) => setCode(e.target.value)}
+                onChange={(e) => {
+                  setCode(e.target.value);
+                  clearError("code");
+                }}
                 error={errors.code}
               />
 
@@ -229,16 +260,35 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
                 label="Slug *"
                 placeholder="gi-earthing-electrode"
                 value={slug}
-                onChange={(e) => setSlug(e.target.value)}
+                onChange={(e) => {
+                  setSlug(e.target.value);
+                  setIsSlugManual(true);
+                  clearError("slug");
+                }}
                 error={errors.slug}
               />
 
               <Select
                 label="Category *"
                 value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
-                options={categories.map((c) => ({ label: c.name, value: c.id }))}
+                onChange={(e) => {
+                  setCategoryId(e.target.value);
+                  clearError("category_id");
+                }}
+                options={[
+                  { label: "Select a Category...", value: "" },
+                  ...categories.map((c) => ({ label: c.name, value: c.id })),
+                ]}
                 error={errors.category_id}
+              />
+            </div>
+
+            <div>
+              <Input
+                label="Badge / Tag (Optional)"
+                placeholder="e.g. Best Seller, ISO Certified, Maintenance Free"
+                value={tag}
+                onChange={(e) => setTag(e.target.value)}
               />
             </div>
 
@@ -263,14 +313,21 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
                 rows={4}
                 placeholder="Our GI Earthing Electrodes are manufactured using high grade pipes to ensure high conductivity and corrosion resistance..."
                 value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 p-3 text-xs text-slate-900 focus:border-brand focus:ring-2 focus:ring-brand/10 outline-none transition-all"
+                onChange={(e) => {
+                  setDescription(e.target.value);
+                  clearError("description");
+                }}
+                className={`w-full rounded-lg border p-3 text-xs text-slate-900 focus:outline-none transition-all ${
+                  errors.description
+                    ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
+                    : "border-slate-300 focus:border-brand focus:ring-2 focus:ring-brand/10"
+                }`}
               />
               {errors.description && <p className="text-xs text-red-600 font-medium mt-1">{errors.description}</p>}
             </div>
 
             {/* Features Bullet List matching Screen 4 */}
-            <div className="pt-2">
+            <div className="pt-2 border-t border-slate-100">
               <div className="flex items-center justify-between mb-2">
                 <label className="text-xs font-bold text-slate-700">Features</label>
                 <button
@@ -307,33 +364,103 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
                 ))}
               </div>
             </div>
+
+            {/* Applications Bullet List */}
+            <div className="pt-3 border-t border-slate-100">
+              <div className="flex items-center justify-between mb-2">
+                <label className="text-xs font-bold text-slate-700">Applications</label>
+                <button
+                  type="button"
+                  onClick={() => setApplications([...applications, ""])}
+                  className="text-xs font-bold text-[#0062E3] hover:underline flex items-center"
+                >
+                  <Plus className="h-3 w-3 mr-1" /> Add Application
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                {applications.map((app, idx) => (
+                  <div key={idx} className="flex items-center space-x-2">
+                    <div className="h-2 w-2 rounded-full bg-blue-500 flex-shrink-0" />
+                    <Input
+                      placeholder="e.g. Substation earthing, Transmission towers"
+                      value={app}
+                      onChange={(e) => {
+                        const updated = [...applications];
+                        updated[idx] = e.target.value;
+                        setApplications(updated);
+                      }}
+                      className="py-1.5 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setApplications(applications.filter((_, i) => i !== idx))}
+                      className="text-slate-400 hover:text-red-500 p-1"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
 
           {/* Right Column: Product Image Box matching Screen 4 */}
           <div className="space-y-4">
             <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs space-y-4 text-center">
-              <label className="block text-xs font-bold text-slate-700 text-left">Product Image</label>
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-bold text-slate-700">Product Image</label>
+                <span className="text-[11px] text-slate-400">{images.length} image{images.length !== 1 ? "s" : ""}</span>
+              </div>
               
               <div className="h-48 w-full rounded-lg border border-slate-200 bg-slate-50/50 p-4 flex items-center justify-center overflow-hidden">
                 {primaryImage ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={primaryImage} alt={name} className="h-full w-full object-contain" />
+                  <img src={primaryImage} alt={name || "Product"} className="h-full w-full object-contain" />
                 ) : (
                   <ImageIcon className="h-12 w-12 text-slate-300" />
                 )}
               </div>
 
-              <Link href="/media" className="inline-block w-full">
-                <Button type="button" variant="outline" size="sm" className="w-full">
-                  Change Image
+              <div className="flex flex-col gap-2">
+                <label className="inline-flex w-full items-center justify-center rounded-lg bg-[#0062E3] hover:bg-[#0052C2] text-white px-3 py-2 text-xs font-semibold cursor-pointer shadow-xs transition-colors">
+                  <Plus className="mr-1.5 h-3.5 w-3.5" />
+                  <span>{isUploading ? "Uploading..." : "Upload New Image"}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={isUploading}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      try {
+                        const res = await uploadMedia({ file, folder: "products" });
+                        setImages([{ url: res.url, alt: res.original_name, media_id: res.id }, ...images]);
+                        toast("Image uploaded successfully!");
+                      } catch (err: any) {
+                        toast(err.message || "Failed to upload image", "error");
+                      }
+                    }}
+                    className="hidden"
+                  />
+                </label>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => setActiveTab("images")}
+                >
+                  Manage All Images ({images.length})
                 </Button>
-              </Link>
+              </div>
 
               {/* Mini Thumbnails */}
               {images.length > 1 && (
                 <div className="flex items-center justify-center space-x-2 pt-1 overflow-x-auto">
                   {images.map((img, i) => (
-                    <div key={i} className="h-10 w-10 rounded border border-slate-200 p-0.5 overflow-hidden">
+                    <div key={i} className="h-10 w-10 rounded border border-slate-200 p-0.5 overflow-hidden flex-shrink-0">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={img.url} alt="" className="h-full w-full object-contain" />
                     </div>
@@ -421,7 +548,7 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
         </div>
       )}
 
-      {/* Bottom Action Bar matching Screen 4: Save Draft, Publish, Cancel */}
+      {/* Bottom Action Bar: Cancel, Save Draft, Publish */}
       <div className="flex items-center justify-end space-x-3 border-t border-slate-200 pt-4">
         <Button
           type="button"
@@ -441,10 +568,10 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
         <Button
           type="button"
           variant="primary"
-          onClick={(e) => (isEditing ? handlePublish() : handleSubmit(e, "published"))}
+          onClick={(e) => handleSubmit(e, "published")}
           isLoading={isCreating || isUpdating || isPublishing}
         >
-          <Globe className="mr-1.5 h-4 w-4" /> Publish
+          <Globe className="mr-1.5 h-4 w-4" /> {isEditing ? "Update & Publish" : "Publish Product"}
         </Button>
       </div>
     </form>

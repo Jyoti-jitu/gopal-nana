@@ -9,6 +9,11 @@ import { Skeleton } from "../../../../components/ui/Skeleton";
 export default function EditProductPage() {
   const params = useParams();
   const id = params.id as string;
+
+  if (id === "new") {
+    return <ProductForm isEditing={false} />;
+  }
+
   const { data: product, isLoading, error } = useProduct(id);
 
   if (isLoading) {
