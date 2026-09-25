@@ -175,7 +175,7 @@ export default function Footer() {
           <p>{copyright}</p>
           <div className="flex items-center gap-2">
             <a
-              href="https://www.manage.forecastearthings.com/login"
+              href="https://manage.forecastearthings.com/login"
               target="_blank"
               rel="noopener noreferrer"
               className="text-white font-semibold hover:text-brand-red transition-colors"
