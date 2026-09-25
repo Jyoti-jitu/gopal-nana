@@ -5,6 +5,8 @@ import {
   createProduct,
   updateProduct,
   deleteProduct,
+  archiveProduct,
+  restoreProduct,
   publishProduct,
   unpublishProduct,
   duplicateProduct,
@@ -47,7 +49,23 @@ export function useProductMutations() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => deleteProduct(id),
+    mutationFn: ({ id, permanent }: { id: string; permanent?: boolean }) => deleteProduct(id, permanent),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+    },
+  });
+
+  const archiveMutation = useMutation({
+    mutationFn: (id: string) => archiveProduct(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+    },
+  });
+
+  const restoreMutation = useMutation({
+    mutationFn: (id: string) => restoreProduct(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["products"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
@@ -85,8 +103,12 @@ export function useProductMutations() {
     isCreating: createMutation.isPending,
     updateProduct: updateMutation.mutateAsync,
     isUpdating: updateMutation.isPending,
-    deleteProduct: deleteMutation.mutateAsync,
+    deleteProduct: (id: string, permanent: boolean = false) => deleteMutation.mutateAsync({ id, permanent }),
     isDeleting: deleteMutation.isPending,
+    archiveProduct: archiveMutation.mutateAsync,
+    isArchiving: archiveMutation.isPending,
+    restoreProduct: restoreMutation.mutateAsync,
+    isRestoring: restoreMutation.isPending,
     publishProduct: publishMutation.mutateAsync,
     isPublishing: publishMutation.isPending,
     unpublishProduct: unpublishMutation.mutateAsync,

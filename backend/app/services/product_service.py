@@ -140,7 +140,11 @@ class ProductService:
                 {"_id": ObjectId(product_id)},
                 {"$set": {"status": "archived", "deleted_at": datetime.now(timezone.utc)}}
             )
-            return res.modified_count > 0
+            if res.matched_count == 0:
+                raise NotFoundException("Product", product_id)
+            return True
         else:
             res = await db.products.delete_one({"_id": ObjectId(product_id)})
-            return res.deleted_count > 0
+            if res.deleted_count == 0:
+                raise NotFoundException("Product", product_id)
+            return True

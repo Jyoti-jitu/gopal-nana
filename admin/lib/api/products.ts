@@ -35,8 +35,22 @@ export async function updateProduct(id: string, data: Partial<Product>): Promise
   return res.data!;
 }
 
-export async function deleteProduct(id: string): Promise<void> {
-  await apiClient(`/admin/products/${id}`, { method: "DELETE" });
+export async function deleteProduct(id: string, permanent: boolean = false): Promise<{ success: boolean; message?: string }> {
+  return apiClient(`/admin/products/${id}`, {
+    method: "DELETE",
+    params: permanent ? { permanent: true } : undefined,
+  });
+}
+
+export async function archiveProduct(id: string): Promise<{ success: boolean; message?: string }> {
+  return deleteProduct(id, false);
+}
+
+export async function restoreProduct(id: string): Promise<Product> {
+  const res = await apiClient<StandardResponse<Product>>(`/admin/products/${id}/restore`, {
+    method: "POST",
+  });
+  return res.data!;
 }
 
 export async function publishProduct(id: string): Promise<Product> {

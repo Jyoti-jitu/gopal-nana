@@ -49,7 +49,7 @@ export function ConfirmDialog({
           {cancelText}
         </Button>
         <Button
-          variant={variant === "danger" ? "danger" : "primary"}
+          variant={variant === "danger" ? "danger" : variant === "warning" ? "warning" : "primary"}
           onClick={onConfirm}
           isLoading={isLoading}
         >

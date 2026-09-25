@@ -13,7 +13,8 @@ import { useCategories } from "../../hooks/useCategories";
 import { useProductMutations } from "../../hooks/useProducts";
 import { useMediaMutations } from "../../hooks/useMedia";
 import { useToast } from "../ui/Toast";
-import { ArrowLeft, Save, Globe, Eye, Plus, Trash2, Image as ImageIcon, Check } from "lucide-react";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { ArrowLeft, Save, Globe, Eye, Plus, Trash2, Image as ImageIcon, Check, Archive, ArchiveRestore } from "lucide-react";
 import { getCloudinaryUrl } from "../../lib/cloudinary";
 
 interface ProductFormProps {
@@ -25,8 +26,23 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
   const router = useRouter();
   const { toast } = useToast();
   const { data: categories = [] } = useCategories();
-  const { createProduct, updateProduct, isCreating, isUpdating, isPublishing } = useProductMutations();
+  const {
+    createProduct,
+    updateProduct,
+    deleteProduct,
+    archiveProduct,
+    restoreProduct,
+    isCreating,
+    isUpdating,
+    isPublishing,
+    isDeleting,
+    isArchiving,
+    isRestoring,
+  } = useProductMutations();
   const { uploadMedia, isUploading } = useMediaMutations();
+
+  const [showArchiveDialog, setShowArchiveDialog] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   const [activeTab, setActiveTab] = useState<"basic" | "specs" | "images" | "seo" | "publishing">("basic");
 
@@ -176,6 +192,41 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
         setActiveTab("basic");
       }
       toast(msg, "error");
+    }
+  };
+
+  const handleArchive = async () => {
+    if (!initialData?.id) return;
+    try {
+      await archiveProduct(initialData.id);
+      toast(`"${name || initialData.name}" added to archive`);
+      setShowArchiveDialog(false);
+      router.push("/products");
+    } catch (err: any) {
+      toast(err.message || "Failed to archive product", "error");
+    }
+  };
+
+  const handleRestore = async () => {
+    if (!initialData?.id) return;
+    try {
+      await restoreProduct(initialData.id);
+      setStatus("draft");
+      toast(`"${name || initialData.name}" restored from archive to draft`);
+    } catch (err: any) {
+      toast(err.message || "Failed to restore product", "error");
+    }
+  };
+
+  const handlePermanentDelete = async () => {
+    if (!initialData?.id) return;
+    try {
+      await deleteProduct(initialData.id, true);
+      toast(`"${name || initialData.name}" permanently deleted`);
+      setShowDeleteDialog(false);
+      router.push("/products");
+    } catch (err: any) {
+      toast(err.message || "Failed to permanently delete product", "error");
     }
   };
 
@@ -548,32 +599,96 @@ export function ProductForm({ initialData, isEditing = false }: ProductFormProps
         </div>
       )}
 
-      {/* Bottom Action Bar: Cancel, Save Draft, Publish */}
-      <div className="flex items-center justify-end space-x-3 border-t border-slate-200 pt-4">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => router.push("/products")}
-        >
-          Cancel
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={(e) => handleSubmit(e, "draft")}
-          isLoading={isCreating || isUpdating}
-        >
-          <Save className="mr-1.5 h-4 w-4" /> Save Draft
-        </Button>
-        <Button
-          type="button"
-          variant="primary"
-          onClick={(e) => handleSubmit(e, "published")}
-          isLoading={isCreating || isUpdating || isPublishing}
-        >
-          <Globe className="mr-1.5 h-4 w-4" /> {isEditing ? "Update & Publish" : "Publish Product"}
-        </Button>
+      {/* Bottom Action Bar: Cancel, Save Draft, Publish, Archive, Permanent Delete */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-200 pt-4">
+        {/* Left Side: Archive & Permanent Delete for existing products */}
+        <div className="flex items-center space-x-2 w-full sm:w-auto">
+          {isEditing && (
+            <>
+              {status === "archived" ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleRestore}
+                  isLoading={isRestoring}
+                  className="text-amber-700 border-amber-300 hover:bg-amber-50"
+                >
+                  <ArchiveRestore className="mr-1.5 h-4 w-4 text-amber-600" /> Restore from Archive
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="warning"
+                  onClick={() => setShowArchiveDialog(true)}
+                  isLoading={isArchiving}
+                >
+                  <Archive className="mr-1.5 h-4 w-4" /> Add to Archive
+                </Button>
+              )}
+
+              <Button
+                type="button"
+                variant="danger"
+                onClick={() => setShowDeleteDialog(true)}
+                isLoading={isDeleting}
+              >
+                <Trash2 className="mr-1.5 h-4 w-4" /> Permanent Delete
+              </Button>
+            </>
+          )}
+        </div>
+
+        {/* Right Side: Cancel, Save Draft, Publish */}
+        <div className="flex items-center space-x-3 w-full sm:w-auto justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => router.push("/products")}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={(e) => handleSubmit(e, "draft")}
+            isLoading={isCreating || isUpdating}
+          >
+            <Save className="mr-1.5 h-4 w-4" /> Save Draft
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            onClick={(e) => handleSubmit(e, "published")}
+            isLoading={isCreating || isUpdating || isPublishing}
+          >
+            <Globe className="mr-1.5 h-4 w-4" /> {isEditing ? "Update & Publish" : "Publish Product"}
+          </Button>
+        </div>
       </div>
+
+      {/* Archive Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={showArchiveDialog}
+        onClose={() => setShowArchiveDialog(false)}
+        onConfirm={handleArchive}
+        title="Add Product to Archive"
+        message={`Are you sure you want to archive "${name || initialData?.name}"? It will be hidden from the public website catalogue and can be restored at any time.`}
+        confirmText="Add to Archive"
+        variant="warning"
+        isLoading={isArchiving}
+      />
+
+      {/* Permanent Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={showDeleteDialog}
+        onClose={() => setShowDeleteDialog(false)}
+        onConfirm={handlePermanentDelete}
+        title="Permanently Delete Product"
+        message={`Are you sure you want to permanently delete "${name || initialData?.name}"? This action cannot be undone and will permanently remove this product from the database.`}
+        confirmText="Permanent Delete"
+        variant="danger"
+        isLoading={isDeleting}
+      />
     </form>
   );
 }

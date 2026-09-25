@@ -9,7 +9,7 @@ import { Select } from "../ui/Select";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { useProductMutations } from "../../hooks/useProducts";
 import { useToast } from "../ui/Toast";
-import { Search, Plus, Edit2, Copy, Globe, Eye, Trash2, Package, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, Plus, Edit2, Copy, Globe, Eye, Trash2, Package, ChevronLeft, ChevronRight, Archive, ArchiveRestore } from "lucide-react";
 
 interface ProductTableProps {
   products: Product[];
@@ -35,10 +35,20 @@ export function ProductTable({
   onStatusFilterChange,
 }: ProductTableProps) {
   const { toast } = useToast();
-  const { deleteProduct, publishProduct, unpublishProduct, duplicateProduct, updateProduct } = useProductMutations();
+  const {
+    deleteProduct,
+    archiveProduct,
+    restoreProduct,
+    publishProduct,
+    unpublishProduct,
+    duplicateProduct,
+    updateProduct,
+  } = useProductMutations();
 
   const [search, setSearch] = useState("");
-  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [archiveTarget, setArchiveTarget] = useState<Product | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
+  const [isArchiving, setIsArchiving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const publicSiteUrl = process.env.NEXT_PUBLIC_PUBLIC_SITE_URL || "http://localhost:3000";
@@ -48,15 +58,38 @@ export function ProductTable({
     onSearchChange(search);
   };
 
-  const handleConfirmDelete = async () => {
-    if (!deleteTargetId) return;
+  const handleConfirmArchive = async () => {
+    if (!archiveTarget) return;
+    setIsArchiving(true);
+    try {
+      await archiveProduct(archiveTarget.id);
+      toast(`"${archiveTarget.name}" added to archive`);
+      setArchiveTarget(null);
+    } catch (err: any) {
+      toast(err.message || "Failed to archive product", "error");
+    } finally {
+      setIsArchiving(false);
+    }
+  };
+
+  const handleRestore = async (prod: Product) => {
+    try {
+      await restoreProduct(prod.id);
+      toast(`"${prod.name}" restored from archive to draft`);
+    } catch (err: any) {
+      toast(err.message || "Failed to restore product", "error");
+    }
+  };
+
+  const handleConfirmPermanentDelete = async () => {
+    if (!deleteTarget) return;
     setIsDeleting(true);
     try {
-      await deleteProduct(deleteTargetId);
-      toast("Product deleted successfully");
-      setDeleteTargetId(null);
+      await deleteProduct(deleteTarget.id, true);
+      toast(`"${deleteTarget.name}" permanently deleted`);
+      setDeleteTarget(null);
     } catch (err: any) {
-      toast(err.message || "Failed to delete product", "error");
+      toast(err.message || "Failed to permanently delete product", "error");
     } finally {
       setIsDeleting(false);
     }
@@ -242,10 +275,27 @@ export function ProductTable({
                       >
                         <Copy className="h-3.5 w-3.5" />
                       </button>
+                      {p.status === "archived" ? (
+                        <button
+                          onClick={() => handleRestore(p)}
+                          className="inline-flex p-1.5 text-amber-600 hover:text-amber-800 hover:bg-amber-50 rounded-md transition-colors"
+                          title="Restore from Archive to Draft"
+                        >
+                          <ArchiveRestore className="h-3.5 w-3.5" />
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => setArchiveTarget(p)}
+                          className="inline-flex p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-md transition-colors"
+                          title="Add to Archive"
+                        >
+                          <Archive className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                       <button
-                        onClick={() => setDeleteTargetId(p.id)}
+                        onClick={() => setDeleteTarget(p)}
                         className="inline-flex p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
-                        title="Delete"
+                        title="Permanent Delete"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -298,14 +348,27 @@ export function ProductTable({
         )}
       </div>
 
-      {/* Delete Confirmation Modal */}
+      {/* Archive Confirmation Modal */}
       <ConfirmDialog
-        isOpen={!!deleteTargetId}
-        onClose={() => setDeleteTargetId(null)}
-        onConfirm={handleConfirmDelete}
-        title="Delete Product"
-        message="Are you sure you want to delete this product? This action cannot be undone."
-        confirmText="Delete"
+        isOpen={!!archiveTarget}
+        onClose={() => setArchiveTarget(null)}
+        onConfirm={handleConfirmArchive}
+        title="Add Product to Archive"
+        message={`Are you sure you want to archive "${archiveTarget?.name}"? It will be hidden from the public website catalogue and can be restored at any time.`}
+        confirmText="Add to Archive"
+        variant="warning"
+        isLoading={isArchiving}
+      />
+
+      {/* Permanent Delete Confirmation Modal */}
+      <ConfirmDialog
+        isOpen={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmPermanentDelete}
+        title="Permanently Delete Product"
+        message={`Are you sure you want to permanently delete "${deleteTarget?.name}"? This action cannot be undone and will permanently remove this product from the database.`}
+        confirmText="Permanent Delete"
+        variant="danger"
         isLoading={isDeleting}
       />
     </div>

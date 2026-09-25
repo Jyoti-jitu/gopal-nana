@@ -10,7 +10,7 @@ from app.schemas.product import ProductCreate, ProductUpdate, ProductReorderRequ
 from app.services.product_service import ProductService
 from app.services.audit_service import AuditService
 from app.services.publishing_service import PublishingService
-from app.core.exceptions import NotFoundException, BadRequestException
+from app.core.exceptions import NotFoundException, BadRequestException, ForbiddenException
 
 router = APIRouter(prefix="/admin/products", tags=["Admin Products"])
 
@@ -76,15 +76,20 @@ async def update_product(
 async def delete_product(
     id: str,
     permanent: bool = Query(False),
-    current_user: dict = Depends(require_admin),
+    current_user: dict = Depends(require_editor),
     db: AsyncIOMotorDatabase = Depends(get_db)
 ):
+    if permanent and current_user.get("role") not in ["admin", "super_admin"]:
+        raise ForbiddenException("Permanent deletion requires administrator permissions")
+
     success = await ProductService.delete_product(db, id, soft_delete=not permanent)
+    action_name = "PERMANENT_DELETE" if permanent else "ARCHIVE"
     await AuditService.log_action(
         db, user_id=current_user["id"], user_email=current_user["email"],
-        action="DELETE", entity_type="product", entity_id=id, changes={"permanent": permanent}
+        action=action_name, entity_type="product", entity_id=id, changes={"permanent": permanent}
     )
-    return {"success": success, "message": "Product deleted successfully"}
+    message = "Product permanently deleted" if permanent else "Product added to archive"
+    return {"success": success, "message": message}
 
 @router.post("/{id}/publish", summary="Publish Product")
 async def publish_product(
@@ -135,6 +140,30 @@ async def unpublish_product(
         action="UNPUBLISH", entity_type="product", entity_id=id
     )
     return {"success": True, "data": formatted, "message": "Product unpublished to draft"}
+
+@router.post("/{id}/restore", summary="Restore Archived Product to Draft")
+async def restore_product(
+    id: str,
+    current_user: dict = Depends(require_editor),
+    db: AsyncIOMotorDatabase = Depends(get_db)
+):
+    if not ObjectId.is_valid(id):
+        raise BadRequestException("Invalid product ID format")
+    res = await db.products.update_one(
+        {"_id": ObjectId(id)},
+        {"$set": {"status": "draft", "updated_at": datetime.now(timezone.utc)}, "$unset": {"deleted_at": ""}}
+    )
+    if res.matched_count == 0:
+        raise NotFoundException("Product", id)
+
+    doc = await db.products.find_one({"_id": ObjectId(id)})
+    formatted = await ProductService.format_product(db, doc)
+
+    await AuditService.log_action(
+        db, user_id=current_user["id"], user_email=current_user["email"],
+        action="RESTORE", entity_type="product", entity_id=id
+    )
+    return {"success": True, "data": formatted, "message": "Product restored from archive to draft"}
 
 @router.post("/{id}/duplicate", summary="Duplicate Product")
 async def duplicate_product(

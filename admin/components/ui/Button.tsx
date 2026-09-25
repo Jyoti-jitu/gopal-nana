@@ -3,7 +3,7 @@ import { Loader2 } from "lucide-react";
 import { clsx } from "clsx";
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "danger" | "ghost" | "outline";
+  variant?: "primary" | "secondary" | "danger" | "warning" | "ghost" | "outline";
   size?: "sm" | "md" | "lg";
   isLoading?: boolean;
 }
@@ -16,6 +16,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       primary: "bg-[#0062E3] hover:bg-[#0052C2] text-white shadow-sm font-semibold hover:shadow",
       secondary: "bg-slate-100 text-slate-800 hover:bg-slate-200 border border-slate-200",
       danger: "bg-red-600 text-white hover:bg-red-700 shadow-sm",
+      warning: "bg-amber-600 text-white hover:bg-amber-700 shadow-sm font-semibold",
       ghost: "text-slate-700 hover:bg-slate-100 hover:text-slate-900",
       outline: "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 shadow-sm",
     };
