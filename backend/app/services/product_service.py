@@ -21,6 +21,7 @@ class ProductService:
                     "name": cat["name"],
                     "slug": cat["slug"]
                 }
+        doc["featured"] = bool(doc.get("featured", False))
         return doc
 
     @classmethod

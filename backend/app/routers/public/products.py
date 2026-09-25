@@ -34,7 +34,7 @@ async def get_public_products(
 
 @router.get("/products/featured", summary="Get featured published products")
 async def get_featured_products(
-    limit: int = Query(6, ge=1, le=20),
+    limit: int = Query(24, ge=1, le=100),
     db: AsyncIOMotorDatabase = Depends(get_db)
 ):
     result = await ProductService.get_products(

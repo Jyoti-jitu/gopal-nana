@@ -5,7 +5,7 @@ import Link from "next/link";
 import ProductCard from "@/components/products/ProductCard";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { ArrowRight, Loader2 } from "lucide-react";
-import { fetchProducts } from "@/lib/api";
+import { fetchFeaturedProducts } from "@/lib/api";
 import { Product } from "@/lib/types";
 
 export default function ProductRange() {
@@ -14,7 +14,7 @@ export default function ProductRange() {
 
   useEffect(() => {
     async function loadProducts() {
-      const data = await fetchProducts();
+      const data = await fetchFeaturedProducts();
       setProducts(data);
       setLoading(false);
     }
@@ -36,7 +36,7 @@ export default function ProductRange() {
             href="/products"
             className="inline-flex items-center gap-2 text-brand-red hover:text-brand-redHover font-bold text-sm sm:text-base group whitespace-nowrap"
           >
-            <span>View All Products ({products.length})</span>
+            <span>View Full Catalogue</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </Link>
         </div>
@@ -47,11 +47,21 @@ export default function ProductRange() {
             <Loader2 className="w-8 h-8 text-brand-red animate-spin" />
             <span className="ml-3 text-slate-600 font-medium">Loading products from live database...</span>
           </div>
-        ) : (
+        ) : products.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {products.map((product) => (
               <ProductCard key={product.slug} product={product} />
             ))}
+          </div>
+        ) : (
+          <div className="text-center py-12 bg-white rounded-xl border border-slate-200 p-8 shadow-xs">
+            <p className="text-slate-600 font-medium">No featured products currently displayed.</p>
+            <Link
+              href="/products"
+              className="mt-3 inline-flex items-center gap-1.5 text-brand-red hover:underline font-semibold text-sm"
+            >
+              Browse complete product catalogue <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
         )}
 

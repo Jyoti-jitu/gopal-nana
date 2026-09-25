@@ -41,6 +41,7 @@ export function normalizeProduct(p: any): Product {
     category: categoryName,
     categorySlug: categorySlug,
     tag: p.tag || (p.featured ? "Featured" : undefined),
+    featured: Boolean(p.featured),
     shortDescription: p.short_description || p.shortDescription || "",
     description: p.description || "",
     features: Array.isArray(p.features) ? p.features : [],
@@ -75,19 +76,19 @@ export async function fetchProducts(categorySlug?: string, searchQuery?: string)
   }
 }
 
-export async function fetchFeaturedProducts(): Promise<Product[]> {
+export async function fetchFeaturedProducts(limit: number = 24): Promise<Product[]> {
   try {
-    const res = await fetch(`${API_BASE_URL}/products/featured?limit=6`, { cache: "no-store" });
+    const res = await fetch(`${API_BASE_URL}/products/featured?limit=${limit}`, { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
     const rawItems = json.data || [];
-    if (!Array.isArray(rawItems) || rawItems.length === 0) {
-      return PRODUCTS.filter((p) => p.tag === "Popular Choice" || p.tag === "High Durability" || p.tag === "Premium Grade").slice(0, 6);
+    if (!Array.isArray(rawItems)) {
+      return [];
     }
     return rawItems.map(normalizeProduct);
   } catch (error) {
-    console.warn("API Error (fetchFeaturedProducts), using fallback dataset:", error);
-    return PRODUCTS.slice(0, 6);
+    console.warn("API Error (fetchFeaturedProducts):", error);
+    return [];
   }
 }
 

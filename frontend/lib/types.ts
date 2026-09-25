@@ -10,6 +10,7 @@ export interface Product {
   category: string;
   categorySlug: string;
   tag?: string;
+  featured?: boolean;
   shortDescription: string;
   description: string;
   features: string[];
